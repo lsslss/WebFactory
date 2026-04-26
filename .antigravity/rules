@@ -1,0 +1,7 @@
+# 行為準則 (.antigravity/rules)
+
+- **目錄隔離**: 每次開發任務必須鎖定在特定子資料夾（如 `/apps/program-name/`），禁止隨意修改其他程式的代碼。
+- **Firebase 安全**: 修改 Firestore 前必須先在本地模擬器驗證 Security Rules。
+- **提交規範**: 每次完成功能開發後，Agent 應自動撰寫語意化 Commit Message 並提交至 GitHub。
+- **記憶清理**: 跨程式開發時，必須結束當前 Task 並開啟 New Task，以防止 Token 污染。
+- **部署確認**: 執行 `firebase deploy` 或推送到 `gh-pages` 分支前，須徵求用戶同意。
