@@ -2,80 +2,13 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="icon" type="image/png" href="/WebFactory/kanamaster2/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LSS Projects - 子專案入口</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
-      body {
-        font-family: 'Inter', sans-serif;
-        background-color: #0f172a;
-        color: #f8fafc;
-        margin: 0;
-        overflow-x: hidden;
-      }
-      .glass {
-        background: rgba(255, 255, 255, 0.03);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        transition: all 0.3s ease;
-      }
-      .glass:hover {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        transform: translateY(-5px);
-      }
-      .hero-gradient {
-        background: radial-gradient(circle at 50% 50%, #4f46e5 0%, #0f172a 70%);
-        opacity: 0.15;
-      }
-    </style>
-  </head>
-  <body class="flex flex-col items-center min-h-screen relative">
-    <div class="absolute inset-0 hero-gradient"></div>
-    
-    <main class="relative z-10 w-full max-w-6xl px-6 py-20 flex flex-col items-center">
-      <header class="text-center mb-20">
-        <h1 class="text-5xl md:text-7xl font-black tracking-tighter mb-6">
-          Project <span class="text-indigo-400">Portal</span>
-        </h1>
-        <p class="text-lg md:text-xl text-slate-400 font-bold uppercase tracking-widest">
-          探索我的子專案工具集
-        </p>
-      </header>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full">
-        <!-- KanaMaster2 Card -->
-        <a href="./kanamaster2/" class="glass p-8 rounded-[2.5rem] flex flex-col items-center text-center group">
-          <div class="w-20 h-20 bg-indigo-600 rounded-3xl flex items-center justify-center shadow-2xl shadow-indigo-500/40 mb-6 group-hover:rotate-6 transition-transform">
-            <span class="text-4xl font-black text-white">あ</span>
-          </div>
-          <h3 class="font-black text-2xl mb-3">KanaMaster2</h3>
-          <p class="text-sm text-slate-400 mb-6 leading-relaxed">
-            專業級日語五十音學習引擎<br>
-            支援 VoiceVOX 語音與完整離線體驗
-          </p>
-          <div class="mt-auto px-6 py-2 bg-indigo-500/20 text-indigo-400 rounded-full text-xs font-black uppercase tracking-tighter group-hover:bg-indigo-500 group-hover:text-white transition-all">
-            進入專案 →
-          </div>
-        </a>
-
-        <!-- Placeholder for future projects -->
-        <div class="glass p-8 rounded-[2.5rem] flex flex-col items-center text-center opacity-40 grayscale">
-          <div class="w-20 h-20 bg-slate-700 rounded-3xl flex items-center justify-center mb-6">
-            <span class="text-4xl font-black text-slate-500">?</span>
-          </div>
-          <h3 class="font-black text-2xl mb-3">更多專案</h3>
-          <p class="text-sm text-slate-500 mb-6">
-            即將推出...
-          </p>
-        </div>
-      </div>
-    </main>
-
-    <footer class="mt-auto pb-12 relative z-10 text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">
-      Powered by Antigravity AI & VoiceVOX
-    </footer>
+    <title>KanaMaster2</title>
+    <script type="module" crossorigin src="/WebFactory/kanamaster2/assets/main-XYRoG6oK.js"></script>
+    <link rel="stylesheet" crossorigin href="/WebFactory/kanamaster2/assets/main-GdCGqUOE.css">
+  <link rel="manifest" href="/WebFactory/kanamaster2/manifest.webmanifest"></head>
+  <body>
+    <div id="root"></div>
   </body>
 </html>
