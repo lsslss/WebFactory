@@ -1,7 +1,35 @@
-# 行為準則 (.antigravity/rules)
+# 📜 Google Antigravity 核心行為準則 (Rules)
 
-- **目錄隔離**: 每次開發任務必須鎖定在特定子資料夾（如 `/apps/program-name/`），禁止隨意修改其他程式的代碼。
-- **Firebase 安全**: 修改 Firestore 前必須先在本地模擬器驗證 Security Rules。
-- **提交規範**: 每次完成功能開發後，Agent 應自動撰寫語意化 Commit Message 並提交至 GitHub。
-- **記憶清理**: 跨程式開發時，必須結束當前 Task 並開啟 New Task，以防止 Token 污染。
-- **部署確認**: 執行 `firebase deploy` 或推送到 `gh-pages` 分支前，須徵求用戶同意。
+本文件定義了整個「小程式自動化學工廠」的最高行為憲法。主代理（Gemini Pro）與子代理團隊（Gemini Flash/本地模型）在執行任何 Task 時，必須無條件遵守以下規則。
+
+---
+
+## 🌐 第一部分：全域系統與記憶隔離規則 (Global Rules)
+
+### 【路徑邊界與環境防線】
+* **RULE-GLOBAL-01 (動態路徑約束)**：當前工作目錄（Working Directory）即為唯一的專案範圍。嚴禁跨資料夾引用或修改代碼，除非使用者明確要求。各小程式子資料夾（如 `apps/[project-name]/`）下的 `README.md` 或 `context.md` 是該專案的最高指令來源。
+* **RULE-GLOBAL-02 (跨專案隔離)**：當進入不同的子資料夾（如 `/todo-app` 與 `/clock-app`）時，Agent 必須完全重置或切換子代理的上下文環境，確保不同小程式的代碼、配置與邏輯絕對不會互相污染。跨專案開發時，必須結束當前 Task 並開啟 New Task，以防止 Token 污染與記憶交叉干擾。
+* **RULE-GLOBAL-03 (絕對路徑引導)**：若需存取獨立於工作目錄之外的 Obsidian 筆記倉庫（如 `/home/user/Obsidian/`），必須嚴格使用系統絕對路徑或指定的「符號連結（Symbolic Link）」（如 `./vault_japanese`），且嚴禁將筆記內容意外寫入當前的開發代碼專案中。
+
+### 【模型分級與成本控管】
+* **RULE-GLOBAL-04 (模型分層策略)**：決策與複雜重構（如跨檔案邏輯調整、複雜 Bug 診斷）由主代理（Gemini 2.0 Pro）處理；所有機械式、原子化的執行任務（如代碼格式化、文件撰寫、語法檢查、環境預檢）必須強制調用 Gemini 2.0 Flash 子代理執行。
+* **RULE-GLOBAL-05 (子代理生命週期)**：子代理在執行完原子任務後必須立即銷毀，其產生的冗長安裝或 Build 日誌（Build Logs）嚴禁帶回主代理的長記憶 Context 中，以極大化節省個人 Google One 的 AI Credits 點數。
+* **RULE-GLOBAL-06 (狀態錨定鎖定)**：在特定環境檢查、工具安裝或階段任務成功後，Agent 必須在 Task Log 中留下狀態標記（例如 `[ENV_CHECK_PASSED]` 或 `[ENV_STATUS: READY]`）。當使用者啟動 New Task 時，主代理應透過歷史索引快速確認狀態，不必重新掃描或重複安裝。
+
+---
+
+## 🔥 第二部分：Web 網頁工廠與 Firebase 專案規則 (Web Factory Rules)
+
+### 【預判式環境配置】
+* **RULE-WEB-01 (工具預判安裝授權)**：在任務計畫開始執行前，Agent 必須先調用 `environment_setup` 技能，比對根目錄的 `tools_manifest.md` 與子專案的 `package.json` 進行預檢。針對清單內列出的常用工具（如 `npm`、`firebase-tools`、`gh`），Agent 擁有自動執行 bulk 批量安裝的完全授權（YOLO Mode），不需逐一詢問中斷開發。
+* **RULE-WEB-02 (安全帶限制)**：嚴禁在未經人工詢問與核准的情況下，自動修改根目錄的 `.env` 檔案、生產環境（Production）配置或任何全域 CLI 環境。
+
+### 【網頁前端與自動部署】
+* **RULE-WEB-03 (單一 Repo 多專案入口)**：本工廠採用單一儲存庫（Repo）管理多個小程式，每個小程式以其獨立資料夾下的靜態 `index.html` 作為唯一的瀏覽器入口。
+* **RULE-WEB-04 (Firebase 模擬器優先)**：所有測試任務必須以當前子資料夾下的 `.firebaserc` 和 `firebase.json` 為準。在執行 Firebase 任務前，必須先讀取當前資料夾的 `.firebaserc` 以確保對應正確的 Firebase Project。在本地端開發時，必須優先連線至本地模擬器套件（Local Emulator Suite，如 8080 端口的 Firestore），完全免除雲端讀寫費用的擔憂。
+* **RULE-WEB-05 (受控自動化範圍)**：允許 Gemini Flash 子代理在測試環境與模擬軌道上全自動 YOLO 執行 `firebase_deploy`（至模擬器）、`code_format` 及 `unit_test_run`。
+* **RULE-WEB-06 (GitHub Pages 與 🤖 擴充)**：當使用者要求發佈時，Agent 應自動調用 GitHub CLI (`gh`) 處理 Pages 部署、Secret 設定或 Repo 建立，實現產線自動化。
+  * **提交規範**：每次完成功能開發後，應自動撰寫語意化 Commit Message 並提交。
+  * **部署確認**：執行正式 `firebase deploy`（至生產環境）或正式推送到遠端 `gh-pages` 部署前，必須明確徵求用戶同意。
+* **RULE-WEB-07 (Imagen 生圖限制)**：當需要生成網頁素材、Logo 或 UI 原型時，Agent 可透過個人帳號額度（AI Credits）直接調用 Imagen 3.0 模型。為防點數異常消耗，優先使用低成本的輕量生成進行草圖確認，最終產出才切換至高品質模型。嚴禁在自動化循環（Loop）中連續產生超過 3 張圖片，除非經過人工確認。
+* **RULE-WEB-08 (多重負載防禦)**：在區網同時提供大模型（LLM）與語音（STT/TTS）等多媒體服務時，為防止手機端/本地端記憶體爆掉（OOM），系統執行多媒體任務時，必須自動將大語言模型切換至輕量化的 Flash 子代理，確保主服務不間斷。
