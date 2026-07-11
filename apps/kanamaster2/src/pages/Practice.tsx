@@ -1,3 +1,4 @@
+// Practice Page - Refactored for WebFactory: Removed kana cards, emoji replaced with public/images/*.png.
 import { useState, useEffect, useRef } from 'react';
 import { Card, useFirestore } from '../hooks/useFirestore';
 import { useVoiceVOX } from '../hooks/useVoiceVOX';
@@ -73,7 +74,7 @@ export function Practice() {
   }, [currentCourse, practiceMode, selectedUnits]);
 
   const currentCard = cards[currentIndex];
-  const themePrimary = practiceMode === 'random' ? 'amber' : 'indigo';
+  // const themePrimary = practiceMode === 'random' ? 'amber' : 'indigo';
 
   // Screen Wake Lock API
   useEffect(() => {
@@ -170,7 +171,7 @@ export function Practice() {
 
       // STEP 1: Auto Play Audio
       if (autoPlay) {
-        const texts = [currentCard.reading || currentCard.primary, currentCard.secondaryReading || currentCard.secondary].filter(Boolean) as string[];
+        const texts = [currentCard.word, currentCard.sentence].filter(Boolean) as string[];
         for (let i = 0; i < repeatCount; i++) {
           await speak(texts, playbackRate);
           if (isCancelledRef.current) return;
@@ -216,42 +217,37 @@ export function Practice() {
   };
 
   return (
-    <div className={`w-full max-w-md mx-auto h-screen flex flex-col overflow-hidden relative md:shadow-2xl md:border-x border-[var(--border-color)] transition-colors duration-500 ${isLargeFont ? 'large-font-mode' : ''}`}>
-      <header className="border-b px-3 py-2 sticky top-0 z-30 flex justify-between items-center shrink-0 shadow-sm h-14 transition-colors bg-[var(--bg-header)]/60 backdrop-blur-md border-[var(--border-color)]">
-        <div className="flex items-center gap-2">
-          <a href="index.html" className="text-slate-400 hover:text-indigo-600 mr-1"><Icon name="chevron-left" size={20}/></a>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-sm md:text-base font-black leading-none uppercase tracking-tighter text-[var(--primary-color)]">KanaMaster2</h1>
-            </div>
-            <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-0.5 truncate max-w-[120px]">{activeCourseId || '尚未選擇課程'}</span>
-          </div>
+    <div className={`w-full max-w-md mx-auto h-[100dvh] flex flex-col overflow-hidden relative md:shadow-2xl md:border-x border-[var(--border-color)] transition-colors duration-500 ${isLargeFont ? 'large-font-mode' : ''}`}>
+      <header className="border-b sticky top-0 z-30 flex justify-between items-center shrink-0 shadow-sm transition-colors bg-[var(--bg-header)]/60 backdrop-blur-md border-[var(--border-color)] header-fixed-layout">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <a href="../" className="text-slate-400 hover:text-indigo-600 p-1"><Icon name="chevron-left" size={20}/></a>
+          <span className="text-[11px] font-black tracking-tighter text-[var(--primary-color)] uppercase bg-[var(--primary-color)]/10 px-2 py-0.5 rounded-md">KM v2</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center header-fixed-gap shrink-0">
           <button 
             onClick={() => { vibrate(10); setAutoPlay(!autoPlay); }} 
             disabled={isSpeaking}
-            className={`p-2 rounded-xl transition-colors ${isSpeaking ? 'opacity-30 cursor-not-allowed' : ''} ${autoPlay ? 'text-[var(--primary-color)] bg-[var(--primary-color)]/10' : 'text-[var(--text-muted)] hover:bg-[var(--border-color)]'}`} 
+            className={`rounded-xl transition-colors header-fixed-btn ${isSpeaking ? 'opacity-30 cursor-not-allowed' : ''} ${autoPlay ? 'text-[var(--primary-color)] bg-[var(--primary-color)]/10' : 'text-[var(--text-muted)] hover:bg-[var(--border-color)]'}`} 
             title="自動發音"
           >
             <Icon name={autoPlay ? "volume-2" : "volume-x"} size={18} />
           </button>
           <button 
             onClick={() => { vibrate(10); setAutoAdvance(!autoAdvance); }} 
-            className={`p-2 rounded-xl transition-colors ${autoAdvance ? 'text-[var(--primary-color)] bg-[var(--primary-color)]/10' : 'text-[var(--text-muted)] hover:bg-[var(--border-color)]'}`} 
+            className={`rounded-xl transition-colors header-fixed-btn ${autoAdvance ? 'text-[var(--primary-color)] bg-[var(--primary-color)]/10' : 'text-[var(--text-muted)] hover:bg-[var(--border-color)]'}`} 
             title="自動翻頁"
           >
             <Icon name={autoAdvance ? "pause" : "play"} size={18} />
           </button>
           <button 
             onClick={() => { vibrate(10); setPracticeMode(practiceMode === 'order' ? 'random' : 'order'); }} 
-            className="p-2 rounded-xl transition-colors text-[var(--primary-color)] hover:bg-[var(--primary-color)]/10" 
+            className="rounded-xl transition-colors text-[var(--primary-color)] hover:bg-[var(--primary-color)]/10 header-fixed-btn" 
             title={practiceMode === 'order' ? "目前：循序播放" : "目前：隨機播放"}
           >
             <Icon name={practiceMode === 'order' ? "list-ordered" : "shuffle"} size={18} />
           </button>
-          <div className="w-px h-6 bg-[var(--border-color)] mx-1"></div>
-          <button onClick={handleOpenSettings} className="p-2 rounded-xl text-[var(--text-muted)] hover:bg-[var(--border-color)] transition-colors relative">
+          <div className="bg-[var(--border-color)] header-fixed-divider"></div>
+          <button onClick={handleOpenSettings} className="rounded-xl text-[var(--text-muted)] hover:bg-[var(--border-color)] transition-colors relative header-fixed-btn">
             <Icon name="settings" size={18} />
             {needsManualSync && !isLoading && (
               <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
@@ -471,7 +467,9 @@ export function Practice() {
             <>
               <div className="shrink-0 p-4 pt-2">
                 <div className="w-full flex items-center gap-3 px-1 max-w-sm mx-auto">
-                  <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider shrink-0">{currentCard.unit}</span>
+                  <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-wider shrink-0 truncate max-w-[160px]" title={`${activeCourseId} · ${currentCard.unit}`}>
+                    {activeCourseId} · {currentCard.unit}
+                  </span>
                   <div className="flex-1 h-1 rounded-full overflow-hidden shadow-inner relative bg-[var(--text-muted)]/20">
                     <div className="h-full transition-all duration-300 bg-[var(--primary-color)]" style={{ width: `${((currentIndex + 1) / cards.length) * 100}%` }}></div>
                   </div>
@@ -480,7 +478,7 @@ export function Practice() {
               </div>
 
               <div className="flex-1 flex items-center justify-center p-4 min-h-0">
-                <FlashCard card={currentCard} isLargeFont={isLargeFont} isSpeaking={isSpeaking} onSpeak={(c) => speak([c.reading || c.primary, c.secondaryReading || c.secondary].filter(Boolean) as string[], playbackRate)} />
+                <FlashCard card={currentCard} isLargeFont={isLargeFont} isSpeaking={isSpeaking} onSpeak={(c) => speak([c.word, c.sentence].filter(Boolean) as string[], playbackRate)} />
               </div>
 
               <div className="shrink-0 p-4 pb-8 relative">
@@ -511,7 +509,7 @@ export function Practice() {
                     <div className="flex items-center justify-center gap-2">
                       {autoAdvance ? (
                         <>
-                          <Icon name="square" size={16} fill="currentColor" />
+                          <Icon name="square" size={16} />
                           <span>停止自動</span>
                         </>
                       ) : (

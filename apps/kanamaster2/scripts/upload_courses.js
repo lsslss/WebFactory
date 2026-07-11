@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, doc, setDoc } from "firebase/firestore";
+import { getFirestore, doc, setDoc, getDocs, collection, deleteDoc, connectFirestoreEmulator } from "firebase/firestore";
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -8,7 +8,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import dotenv from 'dotenv';
-dotenv.config({ path: path.join(__dirname, '../.env.local') });
+dotenv.config({ path: path.join(__dirname, '../../../.env.local'), override: true });
+console.log("PROJECT ID IS:", process.env.VITE_FIREBASE_PROJECT_ID);
 
 // Firebase configuration from environment
 const firebaseConfig = {
@@ -22,6 +23,12 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+if (process.env.FIRESTORE_EMULATOR_HOST) {
+  const [host, port] = process.env.FIRESTORE_EMULATOR_HOST.split(':');
+  connectFirestoreEmulator(db, host, parseInt(port, 10));
+  console.log(`🔌 Connected to Firestore Emulator at ${host}:${port}`);
+}
 
 // Simple CSV parser
 function parseCSV(csvText) {
@@ -57,7 +64,7 @@ function parseCSV(csvText) {
 }
 
 async function uploadCourses() {
-  console.log('Uploading courses to Firestore...');
+  console.log('Syncing courses to Firestore...');
   const dataDir = path.join(__dirname, '../data');
   
   if (!fs.existsSync(dataDir)) {
@@ -67,12 +74,28 @@ async function uploadCourses() {
   }
 
   const files = fs.readdirSync(dataDir).filter(f => f.endsWith('.csv'));
-  
-  if (files.length === 0) {
+  const localCourses = new Set(files.map(f => f.replace('.csv', '')));
+
+  if (localCourses.size === 0) {
     console.log('No CSV files found in data directory.');
-    process.exit(0);
   }
 
+  // 1. 刪除在線上但本地已不存在的舊課程
+  try {
+    const querySnapshot = await getDocs(collection(db, 'courses'));
+    for (const docSnap of querySnapshot.docs) {
+      const courseId = docSnap.id;
+      if (!localCourses.has(courseId)) {
+        console.log(`🧹 Cleaning up obsolete online course: ${courseId}`);
+        await deleteDoc(doc(db, 'courses', courseId));
+        console.log(`   ✅ Deleted online course: ${courseId}`);
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️  Could not clean up obsolete online courses:', err.message);
+  }
+
+  // 2. 上傳本地的新課程
   for (const file of files) {
     const courseName = file.replace('.csv', '');
     const csvContent = fs.readFileSync(path.join(dataDir, file), 'utf-8');

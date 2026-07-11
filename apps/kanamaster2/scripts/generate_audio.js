@@ -1,16 +1,28 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import WebSocket from 'ws';
+import crypto from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const VOICEVOX_URL = "http://127.0.0.1:50021";
-const GOOGLE_TTS_URL = "https://translate.google.com/translate_tts";
-const SPEAKER_ID = 2; // 2 = 四國metan (預設清楚女聲), 3 = 俊達萌
+const SPEAKER_ID = 2; // 2 = 四國metan (預設清楚女聲)
+let isVoiceVoxAvailable = false;
 
+import { execSync } from 'child_process';
+
+// 1. Edge TTS CLI 語音合成
+function fetchEdgeTTSCli(text, outputPath) {
+  const escapedText = text.replace(/"/g, '\\"').replace(/\n/g, ' ');
+  const cmd = `/home/lss/.local/bin/edge-tts --voice ja-JP-NanamiNeural --text "${escapedText}" --write-media "${outputPath}"`;
+  execSync(cmd, { stdio: 'pipe' });
+}
+
+// 2. 本機 VoiceVOX 語音合成
 async function fetchVoiceVoxAudio(text) {
-  // 1. 產生 audio_query
   const queryRes = await fetch(`${VOICEVOX_URL}/audio_query?text=${encodeURIComponent(text)}&speaker=${SPEAKER_ID}`, {
     method: 'POST'
   });
@@ -19,7 +31,6 @@ async function fetchVoiceVoxAudio(text) {
   }
   const queryJson = await queryRes.json();
 
-  // 2. 進行語音合成 (取得 WAV 格式)
   const synthRes = await fetch(`${VOICEVOX_URL}/synthesis?speaker=${SPEAKER_ID}`, {
     method: 'POST',
     headers: {
@@ -36,14 +47,31 @@ async function fetchVoiceVoxAudio(text) {
   return Buffer.from(arrayBuffer);
 }
 
-async function fetchGoogleTTS(text) {
-  const url = `${GOOGLE_TTS_URL}?ie=UTF-8&client=tw-ob&tl=ja&q=${encodeURIComponent(text)}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Google TTS failed: ${response.status} ${response.statusText}`);
+// 3. 統一語音生成入口 (優先 Edge TTS CLI，失敗時 Fallback 至 VoiceVOX)
+async function generateAudioFile(speakText, finalMp3Path, tempWavPath) {
+  try {
+    console.log(`   Trying Edge TTS CLI...`);
+    fetchEdgeTTSCli(speakText, finalMp3Path);
+    console.log(`   ✅ Saved via Edge TTS CLI`);
+    return true;
+  } catch (err) {
+    console.warn(`   ⚠️  Edge TTS CLI failed: ${err.message}. Trying VoiceVOX Fallback...`);
+    if (!isVoiceVoxAvailable) {
+      throw new Error(`VoiceVOX engine is not available and Edge TTS failed.`);
+    }
+    
+    try {
+      const audioBuffer = await fetchVoiceVoxAudio(speakText);
+      fs.writeFileSync(tempWavPath, audioBuffer);
+      execSync(`ffmpeg -y -i "${tempWavPath}" -b:a 64k "${finalMp3Path}"`, { stdio: 'ignore' });
+      fs.unlinkSync(tempWavPath);
+      console.log(`   ✅ Saved via VoiceVOX (Fallback)`);
+      return true;
+    } catch (vErr) {
+      console.error(`   ❌ Both Edge TTS CLI and VoiceVOX failed:`, vErr.message);
+      throw vErr;
+    }
   }
-  const arrayBuffer = await response.arrayBuffer();
-  return Buffer.from(arrayBuffer);
 }
 
 // Simple CSV parser
@@ -69,8 +97,20 @@ function parseCSV(csvText) {
 }
 
 async function generateAll() {
+  dotenv.config({ path: path.join(__dirname, '../../../.env.local') });
   const dataDir = path.join(__dirname, '../data');
   const audioDir = path.join(__dirname, '../public/audio');
+
+  console.log('Checking VoiceVOX API...');
+  try {
+    const res = await fetch(`${VOICEVOX_URL}/version`);
+    if (res.ok) {
+      isVoiceVoxAvailable = true;
+      console.log('✅ VoiceVOX API is available (will be used as fallback).');
+    }
+  } catch (e) {
+    console.warn('⚠️  VoiceVOX API is NOT available. Fallback option will not be usable.');
+  }
   
   if (!fs.existsSync(audioDir)) {
     fs.mkdirSync(audioDir, { recursive: true });
@@ -82,67 +122,47 @@ async function generateAll() {
     process.exit(0);
   }
 
-  const allWords = new Set();
+  const textToReading = new Map();
   for (const file of files) {
     const csvContent = fs.readFileSync(path.join(dataDir, file), 'utf-8');
     const items = parseCSV(csvContent);
     items.forEach(item => {
-      // 收集 primary 單字
-      const primary = item.reading || item.primary;
-      if (primary && primary.trim()) {
-        allWords.add(primary.trim());
+      const word = item.word ? item.word.trim() : "";
+      const wordReading = item.wordReading ? item.wordReading.trim() : "";
+      if (word) {
+        textToReading.set(word, wordReading || word);
       }
       
-      // 收集 secondary 例句
-      const secondary = item.secondaryReading || item.secondary;
-      if (secondary && secondary.trim()) {
-        allWords.add(secondary.trim());
+      const sentence = item.sentence ? item.sentence.trim() : "";
+      const sentenceReading = item.sentenceReading ? item.sentenceReading.trim() : "";
+      if (sentence) {
+        textToReading.set(sentence, sentenceReading || sentence);
       }
     });
   }
 
-  console.log(`Found ${allWords.size} unique texts to generate.`);
+  console.log(`Found ${textToReading.size} unique texts to generate.`);
   
   let count = 0;
-  for (const word of allWords) {
+  for (const [text, reading] of textToReading.entries()) {
     count++;
-    // Filename should match exactly what FlashCard requests, but safe for file systems
-    const safeWord = word.replace(/\//g, '_'); 
+    const safeWord = text.replace(/\//g, '_'); 
     const finalMp3Path = path.join(audioDir, `${safeWord}.mp3`);
     const tempWavPath = path.join(audioDir, `${safeWord}.tmp.wav`);
     
     if (fs.existsSync(finalMp3Path)) {
-      console.log(`[${count}/${allWords.size}] ⏭️  Skipping ${word} (already exists)`);
+      console.log(`[${count}/${textToReading.size}] ⏭️  Skipping ${text} (already exists)`);
       continue;
     }
 
     try {
-      console.log(`[${count}/${allWords.size}] ⏳ Generating ${word}...`);
-      // Strip bracket contents like [kana] for the actual spoken text
-      const speakText = word.replace(/\[[^\]]+\]/g, '').trim();
-      
-      // 特殊邏輯：如果是單一個字 (如 あ, イ)，使用 Google TTS 以確保發音飽滿
-      // 如果超過一個字，使用 VoiceVOX
-      if (speakText.length === 1) {
-        const audioBuffer = await fetchGoogleTTS(speakText);
-        // Google TTS is already MP3
-        fs.writeFileSync(finalMp3Path, audioBuffer);
-        console.log(`[${count}/${allWords.size}] ✅ Saved ${word} (Google TTS)`);
-        await new Promise(r => setTimeout(r, 200)); 
-      } else {
-        const audioBuffer = await fetchVoiceVoxAudio(speakText);
-        // Save as temp WAV
-        fs.writeFileSync(tempWavPath, audioBuffer);
-        // Convert to MP3 using ffmpeg
-        const { execSync } = await import('child_process');
-        execSync(`ffmpeg -y -i "${tempWavPath}" -b:a 64k "${finalMp3Path}"`, { stdio: 'ignore' });
-        // Remove temp WAV
-        fs.unlinkSync(tempWavPath);
-        console.log(`[${count}/${allWords.size}] ✅ Saved ${word} (VoiceVOX)`);
-        await new Promise(r => setTimeout(r, 100)); 
-      }
+      console.log(`[${count}/${textToReading.size}] ⏳ Generating ${text}...`);
+      // 去除括號內的標音資訊，例如 "漢字[假名]" -> "漢字"
+      const speakText = reading.replace(/\[[^\]]+\]/g, '').trim();
+      await generateAudioFile(speakText, finalMp3Path, tempWavPath);
+      await new Promise(r => setTimeout(r, 200)); 
     } catch (e) {
-      console.error(`[${count}/${allWords.size}] ❌ Failed ${word}:`, e.message);
+      console.error(`[${count}/${textToReading.size}] ❌ Failed ${text}:`, e.message);
     }
   }
   console.log('Done generating audio!');

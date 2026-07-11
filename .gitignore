@@ -69,3 +69,12 @@ typings/
 apps/*/node_modules/
 apps/*/dist/
 apps/*/.env*
+
+# Python Virtual Environment
+venv/
+apps/*/venv/
+
+# Build outputs
+dist/
+/dist/
+

@@ -4,14 +4,14 @@ import { db } from '../firebase';
 
 export interface Card {
   unit: string;
-  category: string;
-  primary: string;
-  reading: string;
-  meaning: string;
-  secondary?: string;
-  secondaryReading?: string;
-  notes?: string;
-  emoji?: string;
+  word: string;
+  wordReading: string;
+  wordMeaning: string;
+  sentence: string;
+  sentenceReading: string;
+  sentenceMeaning: string;
+  note?: string;
+  image: string;
 }
 
 export function useFirestore() {
